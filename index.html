@@ -1,34 +1,128 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101827"><title>SuperTracer — Share your location</title>
-<link rel="stylesheet" href="/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SuperTracer - Live Location Sharing</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#071426;
+color:white;
+}
+header{
+padding:25px 20px;
+text-align:center;
+background:#102746;
+}
+.logo{font-size:30px;font-weight:bold;color:#42d9ff}
+header p{color:#c5d7e8}
+main{
+max-width:650px;
+margin:35px auto;
+padding:20px;
+}
+.card{
+background:#112b49;
+border:1px solid #24496b;
+padding:25px;
+border-radius:18px;
+margin-bottom:20px;
+}
+h2{color:#42d9ff}
+p{line-height:1.6;color:#d2e0ed}
+button{
+width:100%;
+padding:16px;
+margin-top:12px;
+border:0;
+border-radius:10px;
+background:#08b9df;
+color:#001525;
+font-size:16px;
+font-weight:bold;
+cursor:pointer;
+}
+button.secondary{background:#294969;color:white}
+input{
+width:100%;
+padding:14px;
+border-radius:9px;
+border:1px solid #45617c;
+background:#071426;
+color:white;
+margin-top:10px;
+}
+#status{margin-top:15px;color:#7de8ff}
+footer{text-align:center;padding:25px;color:#8ca8c1}
+</style>
 </head>
 <body>
-<header class="top"><div class="brand"><span class="pin">⌖</span> SuperTracer</div><span class="pill">Consent-based sharing</span></header>
-<main class="wrap">
-  <section class="hero">
-    <div class="eyebrow">PRIVATE LOCATION SHARING</div>
-    <h1>Stay connected.<br><em>On your terms.</em></h1>
-    <p class="lead">Create a private link and choose when to share your live location. You stay in control and can stop sharing at any time.</p>
-    <div class="panel">
-      <h2>Start a sharing session</h2>
-      <p class="muted">Your browser will ask for location permission only after you press “Start sharing”. The session automatically expires after one hour.</p>
-      <label class="check"><input id="agree" type="checkbox"> I understand that my location will be visible to anyone who has the private link.</label>
-      <button id="create" class="primary" disabled>Create private sharing link <span>→</span></button>
-      <p id="status" class="status" role="status"></p>
-      <div id="result" class="result hidden">
-        <label for="shareLink">Private viewing link</label>
-        <div class="copyrow"><input id="shareLink" readonly><button id="copy" class="secondary">Copy</button></div>
-        <p class="tiny">Send this link only to someone you trust. Anyone with it can view your location while sharing is active.</p>
-        <button id="start" class="primary">Start sharing my location</button>
-        <button id="stop" class="danger hidden">Stop sharing now</button>
-      </div>
-    </div>
-    <div class="safety"><strong>Privacy by design</strong><span>No hidden tracking. No location history. Sharing stops when you stop it or the session expires.</span></div>
-  </section>
-  <footer>SuperTracer · Location sharing requires HTTPS (except on localhost).</footer>
+<header>
+<div class="logo">⌖ SuperTracer</div>
+<p>Share your location. Stay connected.</p>
+</header>
+<main>
+<div class="card">
+<h2>Welcome to SuperTracer</h2>
+<p>Share your live location with people you trust. Location sharing only starts when you choose to allow it.</p>
+<button onclick="startSharing()">Share My Location</button>
+<button class="secondary" onclick="stopSharing()">Stop Sharing</button>
+<div id="status">Your location is not being shared.</div>
+</div>
+<div class="card">
+<h2>View a Shared Location</h2>
+<p>Enter a location-sharing link provided by someone who has chosen to share their location with you.</p>
+<input id="shareLink" placeholder="Paste sharing link here">
+<button onclick="openShared()">View Shared Location</button>
+</div>
 </main>
-<script src="/owner.js"></script>
-</body></html>
+<footer>SuperTracer © 2026 · Privacy and consent matter.</footer>
+<script>
+let watchId=null;
+
+function startSharing(){
+if(!navigator.geolocation){
+document.getElementById("status").textContent="Location is not supported.";
+return;
+}
+document.getElementById("status").textContent="Requesting your permission...";
+navigator.geolocation.watchPosition(
+position=>{
+document.getElementById("status").textContent=
+"Location permission granted. Latitude: "+
+position.coords.latitude.toFixed(5)+
+" Longitude: "+position.coords.longitude.toFixed(5)+
+". This demo does not transmit your location.";
+},
+error=>{
+document.getElementById("status").textContent=
+"Location unavailable: "+error.message;
+},
+{enableHighAccuracy:true}
+);
+}
+
+function stopSharing(){
+if(watchId!==null){
+navigator.geolocation.clearWatch(watchId);
+watchId=null;
+}
+document.getElementById("status").textContent=
+"Location sharing stopped.";
+}
+
+function openShared(){
+const link=document.getElementById("shareLink").value.trim();
+if(!link.startsWith("https://")){
+alert("Please enter a valid HTTPS sharing link.");
+return;
+}
+window.open(link,"_blank","noopener");
+}
+</script>
+</body>
+</html>
