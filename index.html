@@ -1,62 +1,25 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SuperTracer - Live Location Sharing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuperTracer - Live Location</title>
 <style>
 *{box-sizing:border-box}
-body{
-margin:0;
-font-family:Arial,sans-serif;
-background:#071426;
-color:white;
-}
-header{
-padding:25px 20px;
-text-align:center;
-background:#102746;
-}
-.logo{font-size:30px;font-weight:bold;color:#42d9ff}
-header p{color:#c5d7e8}
-main{
-max-width:650px;
-margin:35px auto;
-padding:20px;
-}
-.card{
-background:#112b49;
-border:1px solid #24496b;
-padding:25px;
-border-radius:18px;
-margin-bottom:20px;
-}
+body{margin:0;background:#071426;color:white;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px;background:#102746}
+.logo{font-size:30px;color:#42d9ff;font-weight:bold}
+main{max-width:650px;margin:25px auto;padding:16px}
+.card{background:#112b49;border:1px solid #24496b;border-radius:16px;padding:22px;margin-bottom:20px}
 h2{color:#42d9ff}
-p{line-height:1.6;color:#d2e0ed}
-button{
-width:100%;
-padding:16px;
-margin-top:12px;
-border:0;
-border-radius:10px;
-background:#08b9df;
-color:#001525;
-font-size:16px;
-font-weight:bold;
-cursor:pointer;
-}
+p{color:#d2e0ed;line-height:1.6}
+button{width:100%;padding:15px;margin-top:12px;border:0;border-radius:9px;background:#08b9df;color:#001525;font-size:16px;font-weight:bold}
 button.secondary{background:#294969;color:white}
-input{
-width:100%;
-padding:14px;
-border-radius:9px;
-border:1px solid #45617c;
-background:#071426;
-color:white;
-margin-top:10px;
-}
-#status{margin-top:15px;color:#7de8ff}
+input{width:100%;padding:14px;margin-top:10px;border-radius:8px;background:#071426;color:white;border:1px solid #45617c}
+#status{color:#7de8ff;margin-top:15px;word-break:break-word}
+a{color:#42d9ff}
 footer{text-align:center;padding:25px;color:#8ca8c1}
 </style>
 </head>
@@ -65,64 +28,148 @@ footer{text-align:center;padding:25px;color:#8ca8c1}
 <div class="logo">⌖ SuperTracer</div>
 <p>Share your location. Stay connected.</p>
 </header>
+
 <main>
 <div class="card">
-<h2>Welcome to SuperTracer</h2>
-<p>Share your live location with people you trust. Location sharing only starts when you choose to allow it.</p>
-<button onclick="startSharing()">Share My Location</button>
-<button class="secondary" onclick="stopSharing()">Stop Sharing</button>
-<div id="status">Your location is not being shared.</div>
+<h2>Create a sharing session</h2>
+<p>Create a private link when you are ready to share your location with someone you trust.</p>
+<button id="create">Create private sharing link</button>
+<div id="linkArea" hidden>
+<p>Your private link:</p>
+<input id="shareLink" readonly>
+<button id="copy">Copy sharing link</button>
 </div>
+<button id="start">Allow and start sharing my location</button>
+<button class="secondary" id="stop">Stop sharing</button>
+<div id="status">Location sharing is currently off.</div>
+</div>
+
 <div class="card">
-<h2>View a Shared Location</h2>
-<p>Enter a location-sharing link provided by someone who has chosen to share their location with you.</p>
-<input id="shareLink" placeholder="Paste sharing link here">
-<button onclick="openShared()">View Shared Location</button>
+<h2>View a shared location</h2>
+<p>Paste a private sharing link given to you by the person sharing their location.</p>
+<input id="viewerLink" placeholder="Paste sharing link here">
+<button id="view">View shared location</button>
+<div id="viewerStatus"></div>
+</div>
+
+<div class="card">
+<h2>Location details</h2>
+<p id="coordinates">No location received yet.</p>
+<p id="mapLink"></p>
 </div>
 </main>
-<footer>SuperTracer © 2026 · Privacy and consent matter.</footer>
+
+<footer>SuperTracer © 2026 · Your location, your choice.</footer>
+
+<script src="/socket.io/socket.io.js"></script>
 <script>
-let watchId=null;
+const socket = io();
+let session = null;
+let watchId = null;
+let viewerMode = false;
 
-function startSharing(){
-if(!navigator.geolocation){
-document.getElementById("status").textContent="Location is not supported.";
-return;
-}
-document.getElementById("status").textContent="Requesting your permission...";
-navigator.geolocation.watchPosition(
-position=>{
-document.getElementById("status").textContent=
-"Location permission granted. Latitude: "+
-position.coords.latitude.toFixed(5)+
-" Longitude: "+position.coords.longitude.toFixed(5)+
-". This demo does not transmit your location.";
-},
-error=>{
-document.getElementById("status").textContent=
-"Location unavailable: "+error.message;
-},
-{enableHighAccuracy:true}
-);
+const status = document.getElementById("status");
+const coordinates = document.getElementById("coordinates");
+const mapLink = document.getElementById("mapLink");
+
+document.getElementById("create").onclick = async () => {
+  status.textContent = "Creating private session...";
+  try {
+    const response = await fetch("/api/sessions", {method:"POST"});
+    if (!response.ok) throw new Error("Could not create session");
+    session = await response.json();
+    const link = location.origin + "/?share=" + encodeURIComponent(session.shareCode);
+    document.getElementById("shareLink").value = link;
+    document.getElementById("linkArea").hidden = false;
+    status.textContent = "Private link created. You decide when to start sharing.";
+  } catch(e) {
+    status.textContent = e.message;
+  }
+};
+
+document.getElementById("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(document.getElementById("shareLink").value);
+    status.textContent = "Sharing link copied.";
+  } catch(e) {
+    status.textContent = "Please copy the link manually.";
+  }
+};
+
+document.getElementById("start").onclick = () => {
+  if (!session) {
+    status.textContent = "Create a private sharing link first.";
+    return;
+  }
+  if (!navigator.geolocation) {
+    status.textContent = "Location is not supported by this browser.";
+    return;
+  }
+  socket.emit("owner-start", {shareCode:session.shareCode, ownerToken:session.ownerToken});
+  status.textContent = "Requesting your location permission...";
+  watchId = navigator.geolocation.watchPosition(position => {
+    const data = {
+      shareCode:session.shareCode,
+      ownerToken:session.ownerToken,
+      latitude:position.coords.latitude,
+      longitude:position.coords.longitude
+    };
+    socket.emit("location-update", data);
+    status.textContent = "Your location is being shared with your private link.";
+    showLocation(data.latitude,data.longitude);
+  }, error => {
+    status.textContent = "Location error: " + error.message;
+  }, {enableHighAccuracy:true});
+};
+
+document.getElementById("stop").onclick = () => {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = null;
+  if (session) socket.emit("stop-sharing", {
+    shareCode:session.shareCode,
+    ownerToken:session.ownerToken
+  });
+  status.textContent = "Sharing stopped.";
+};
+
+function showLocation(lat,lng) {
+  coordinates.textContent = "Latitude: " + lat.toFixed(6) +
+    " | Longitude: " + lng.toFixed(6);
+  mapLink.innerHTML = '<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+
+    lat+'&mlon='+lng+'#map=16/'+lat+'/'+lng+'">Open location map</a>';
 }
 
-function stopSharing(){
-if(watchId!==null){
-navigator.geolocation.clearWatch(watchId);
-watchId=null;
-}
-document.getElementById("status").textContent=
-"Location sharing stopped.";
+document.getElementById("view").onclick = () => {
+  const value = document.getElementById("viewerLink").value.trim();
+  try {
+    const url = new URL(value);
+    const code = url.searchParams.get("share");
+    if (url.origin !== location.origin || !code) throw new Error();
+    viewerMode = true;
+    socket.emit("viewer-join", code);
+    document.getElementById("viewerStatus").textContent = "Waiting for location...";
+  } catch(e) {
+    document.getElementById("viewerStatus").textContent = "Please enter a valid SuperTracer sharing link.";
+  }
+};
+
+const params = new URLSearchParams(location.search);
+if (params.has("share")) {
+  document.getElementById("viewerLink").value = location.href;
 }
 
-function openShared(){
-const link=document.getElementById("shareLink").value.trim();
-if(!link.startsWith("https://")){
-alert("Please enter a valid HTTPS sharing link.");
-return;
-}
-window.open(link,"_blank","noopener");
-}
+socket.on("location-update", data => {
+  if (viewerMode) {
+    showLocation(data.latitude,data.longitude);
+    document.getElementById("viewerStatus").textContent = "Location received.";
+  }
+});
+
+socket.on("sharing-stopped", () => {
+  document.getElementById("viewerStatus").textContent = "The owner has stopped sharing.";
+  coordinates.textContent = "Location sharing has ended.";
+  mapLink.textContent = "";
+});
 </script>
 </body>
 </html>
