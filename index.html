@@ -311,7 +311,7 @@ function renderContacts(){
       const message=await emergencyMessage();
       const url="https://wa.me/"+normalisePhone(contact.phone)+
         "?text="+encodeURIComponent(message);
-      window.open(url,"_blank");
+      window.location.href = url;
     };
 
     const call=document.createElement("button");
