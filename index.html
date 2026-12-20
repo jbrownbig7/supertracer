@@ -2,656 +2,655 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SuperTracer - Personal Safety</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 18px;
-      font-family: Arial, sans-serif;
-      background: #f3f6fa;
-      color: #172033;
-    }
-    .container { max-width: 850px; margin: auto; }
-    h1 { color: #1557a5; margin-bottom: 5px; }
-    .subtitle { color: #667085; margin-top: 0; }
-    .panel {
-      background: white;
-      padding: 18px;
-      margin: 16px 0;
-      border-radius: 13px;
-      box-shadow: 0 2px 9px #0000000d;
-    }
-    h2 { margin-top: 0; font-size: 20px; }
-    button, input {
-      width: 100%;
-      padding: 13px;
-      margin: 7px 0;
-      border-radius: 8px;
-      font-size: 15px;
-    }
-    button {
-      border: 0;
-      background: #1769c2;
-      color: white;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button:disabled { opacity: .5; }
-    input { border: 1px solid #ccd3dd; }
-    .secondary { background: #e8eef7; color: #17385f; }
-    .danger { background: #d71920; }
-    .status {
-      background: #f0f4f9;
-      padding: 12px;
-      border-radius: 8px;
-      margin-top: 10px;
-      overflow-wrap: anywhere;
-    }
-    #map {
-      height: 340px;
-      width: 100%;
-      border-radius: 10px;
-      margin-top: 12px;
-    }
-    .member {
-      padding: 10px;
-      border-bottom: 1px solid #eee;
-    }
-    .small { color: #667085; font-size: 13px; }
-    a { color: #1769c2; overflow-wrap: anywhere; }
-    .sos-alert {
-      background: #fff0f0;
-      border: 1px solid #e7a0a0;
-      padding: 12px;
-      border-radius: 9px;
-      margin: 10px 0;
-      overflow-wrap: anywhere;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuperTracer - Nigeria Safety</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#f3f6fa;color:#172033;font-family:Arial,sans-serif}
+.container{max-width:850px;margin:auto}
+h1{color:#1557a5}
+.panel{background:white;padding:17px;margin:15px 0;border-radius:13px;box-shadow:0 2px 9px #0000000d}
+h2{font-size:20px;margin-top:0}
+button,input{width:100%;padding:13px;margin:6px 0;border-radius:8px;font-size:15px}
+button{border:0;background:#1769c2;color:white;font-weight:bold;cursor:pointer}
+input{border:1px solid #ccd3dd}
+.danger{background:#d71920}
+.green{background:#16834a}
+.secondary{background:#e8eef7;color:#17385f}
+.whatsapp{background:#16834a}
+.status{background:#f0f4f9;padding:12px;border-radius:8px;margin-top:10px;overflow-wrap:anywhere}
+.small{font-size:13px;color:#667085}
+#map{height:330px;border-radius:10px;margin-top:12px}
+.member{padding:10px;border-bottom:1px solid #eee}
+.alert{background:#fff0f0;border:1px solid #e7a0a0;padding:12px;border-radius:9px;margin:10px 0}
+a{overflow-wrap:anywhere}
+.contact-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.contact-actions button{flex:1;min-width:75px;width:auto}
+</style>
 </head>
 <body>
 <div class="container">
 
-  <h1>SuperTracer</h1>
-  <p class="subtitle">Private location sharing and personal safety</p>
+<h1>SuperTracer</h1>
+<p>Private location sharing and personal safety | Nigeria 🇳🇬</p>
 
-  <section class="panel">
-    <h2>Private location sharing</h2>
-    <p>Create a private link to share your location with someone you trust.</p>
-    <button id="createPrivate">Create private sharing link</button>
-    <button id="startPrivate" disabled>Allow and start sharing my location</button>
-    <button id="stopPrivate" class="secondary" disabled>Stop sharing</button>
-    <div id="privateStatus" class="status">Location sharing is currently off.</div>
+<section class="panel">
+<h2>🚨 Emergency services</h2>
+<p>For immediate emergencies in Nigeria, contact the appropriate service.</p>
+<button class="danger" onclick="callEmergency('Police')">🚔 Call Police – 112</button>
+<button class="danger" onclick="callEmergency('Ambulance')">🚑 Call Ambulance – 112</button>
+<button class="danger" onclick="callEmergency('Fire Service')">🚒 Call Fire Service – 112</button>
+<p class="small">These buttons open your phone's calling screen. Check and confirm the call. SuperTracer does not dispatch emergency services.</p>
+</section>
 
-    <hr>
-    <h3>View a shared location</h3>
-    <input id="privateLink" placeholder="Paste a private SuperTracer sharing link">
-    <button id="viewPrivate" class="secondary">View shared location</button>
-  </section>
+<section class="panel">
+<h2>❤️ Trusted emergency contacts</h2>
+<p>Add people you trust. Their details are saved on this device.</p>
+<input id="contactName" placeholder="Contact's name">
+<input id="contactPhone" type="tel" placeholder="Phone number, e.g. +2348012345678">
+<button id="saveContact" class="green">Save trusted contact</button>
+<div id="contactList" class="status">No trusted contacts saved yet.</div>
+<p class="small">Choose SMS, WhatsApp or Call beside each contact when you need help.</p>
+</section>
 
-  <section class="panel">
-    <h2>Multiple-user tracking</h2>
-    <p>Create a private group and invite people to voluntarily share their locations on one map.</p>
-    <button id="createGroup">Create tracking group</button>
-    <div id="groupCreated" class="status">No tracking group created yet.</div>
+<section class="panel">
+<h2>🛡️ Nearby responders</h2>
+<p>We are preparing a voluntary network of verified emergency helpers.</p>
+<div class="status">
+<strong>Responder network: Not active yet</strong>
+<p>Identity checks, consent, safety controls and secure location sharing must be built before anyone can be listed as a verified responder.</p>
+</div>
+<p class="small">No stranger can currently access your location through this section.</p>
+</section>
 
-    <hr>
-    <h3>Join a private tracking group</h3>
-    <input id="groupCode" placeholder="Enter group invitation code">
-    <input id="memberName" placeholder="Enter your name">
-    <button id="joinGroup" class="secondary">Join group</button>
-    <div id="groupStatus" class="status">You are not in a tracking group.</div>
+<section class="panel">
+<h2>Private location sharing</h2>
+<p>Create a private link to share your location with someone you trust.</p>
+<button id="createPrivate">Create private sharing link</button>
+<button id="startPrivate" disabled>Allow and start sharing my location</button>
+<button id="stopPrivate" class="secondary" disabled>Stop sharing</button>
+<div id="privateStatus" class="status">Location sharing is currently off.</div>
+<hr>
+<h3>View a shared location</h3>
+<input id="privateLink" placeholder="Paste a private SuperTracer sharing link">
+<button id="viewPrivate" class="secondary">View shared location</button>
+</section>
 
-    <button id="startGroup" disabled>Allow and start my location sharing</button>
-    <button id="stopGroup" class="secondary" disabled>Stop my location sharing</button>
-    <button id="leaveGroup" class="secondary" disabled>Leave tracking group</button>
-  </section>
+<section class="panel">
+<h2>Multiple-user tracking</h2>
+<p>Create a private group and invite people to voluntarily share their locations.</p>
+<button id="createGroup">Create tracking group</button>
+<div id="groupCreated" class="status">No tracking group created yet.</div>
+<hr>
+<h3>Join a private tracking group</h3>
+<input id="groupCode" placeholder="Enter group invitation code">
+<input id="memberName" placeholder="Enter your name">
+<button id="joinGroup" class="secondary">Join group</button>
+<div id="groupStatus" class="status">You are not in a tracking group.</div>
+<button id="startGroup" disabled>Allow and start my location sharing</button>
+<button id="stopGroup" class="secondary" disabled>Stop my location sharing</button>
+<button id="leaveGroup" class="secondary" disabled>Leave tracking group</button>
+</section>
 
-  <section class="panel">
-    <h2>Emergency SOS</h2>
-    <p>Send an emergency alert to connected members of your tracking group.</p>
-    <button id="sendSOS" class="danger" disabled>SOS – EMERGENCY</button>
-    <p class="small">Your latest location is included when available and when you are actively sharing it.</p>
-    <div id="sosMessages"></div>
-  </section>
+<section class="panel">
+<h2>🚨 Group SOS emergency alert</h2>
+<p>Send an emergency alert to connected members of your tracking group.</p>
+<button id="sendSOS" class="danger" disabled>SOS – EMERGENCY</button>
+<p class="small">Your latest location is included when available and when you are actively sharing it.</p>
+<div id="sosMessages"></div>
+</section>
 
-  <section class="panel">
-    <h2>Location details</h2>
-    <div id="locationDetails" class="status">No location received yet.</div>
-    <div id="map"></div>
-  </section>
+<section class="panel">
+<h2>Location details</h2>
+<div id="locationDetails" class="status">No location received yet.</div>
+<div id="map"></div>
+</section>
 
-  <section class="panel">
-    <h2>Group members</h2>
-    <div id="members">No group members to display.</div>
-  </section>
+<section class="panel">
+<h2>Group members</h2>
+<div id="members">No group members to display.</div>
+</section>
 
-  <p class="small">SuperTracer shares location only when a user chooses to participate. Browser location sharing may pause when your phone or browser is in the background.</p>
+<p class="small">SuperTracer is a developing prototype, not a replacement for official emergency services. Location sharing requires your permission and may pause when your browser is in the background.</p>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
 <script>
-const socket = io();
+const socket=io();
+let privateSession=null,privateWatch=null;
+let groupData=null,groupWatch=null;
+let map=null,markers={},privateMarker=null;
 
-let privateSession = null;
-let privateWatch = null;
-let groupData = null;
-let groupWatch = null;
-let map = null;
-let markers = {};
-let privateMarker = null;
+const $=id=>document.getElementById(id);
+function status(id,message){$(id).textContent=message}
 
-const $ = id => document.getElementById(id);
-
-function status(id, message) {
-  $(id).textContent = message;
+function callEmergency(service){
+  if(confirm("Open your phone to call Nigeria's emergency number 112 for "+service+"?")){
+    location.href="tel:112";
+  }
 }
 
-function makeMapLink(latitude, longitude) {
-  return "https://www.openstreetmap.org/?mlat=" +
-    encodeURIComponent(latitude) + "&mlon=" +
-    encodeURIComponent(longitude) + "#map=16/" +
-    encodeURIComponent(latitude) + "/" +
-    encodeURIComponent(longitude);
+// TRUSTED CONTACTS
+function getContacts(){
+  try{return JSON.parse(localStorage.getItem("supertracerContacts")||"[]")}
+  catch(e){return []}
 }
 
-function initializeMap() {
-  if (map) return;
-  map = L.map("map").setView([9.082, 8.675], 6);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap contributors"
+function normalisePhone(phone){
+  let digits=phone.replace(/\D/g,"");
+  if(digits.startsWith("0"))digits="234"+digits.slice(1);
+  return digits;
+}
+
+function emergencyMessage(){
+  return new Promise(async resolve=>{
+    let message="EMERGENCY: I need help. Please contact me immediately.";
+    try{
+      const loc=await getCurrentPosition();
+      message+=" My location: "+makeMapLink(loc.latitude,loc.longitude);
+    }catch(e){
+      message+=" I could not share my current location.";
+    }
+    resolve(message);
+  });
+}
+
+function renderContacts(){
+  const contacts=getContacts(),box=$("contactList");
+  box.replaceChildren();
+
+  if(!contacts.length){
+    box.textContent="No trusted contacts saved yet.";
+    return;
+  }
+
+  contacts.forEach((contact,index)=>{
+    const row=document.createElement("div");
+    row.className="member";
+
+    const name=document.createElement("strong");
+    name.textContent=contact.name;
+
+    const phone=document.createElement("p");
+    phone.textContent=contact.phone;
+
+    const actions=document.createElement("div");
+    actions.className="contact-actions";
+
+    const sms=document.createElement("button");
+    sms.className="secondary";
+    sms.textContent="SMS";
+    sms.onclick=async()=>{
+      const message=await emergencyMessage();
+      location.href="sms:"+normalisePhone(contact.phone)+"?body="+encodeURIComponent(message);
+    };
+
+    const whatsapp=document.createElement("button");
+    whatsapp.className="whatsapp";
+    whatsapp.textContent="WhatsApp";
+    whatsapp.onclick=async()=>{
+      const message=await emergencyMessage();
+      const url="https://wa.me/"+normalisePhone(contact.phone)+"?text="+encodeURIComponent(message);
+      window.open(url,"_blank");
+    };
+
+    const call=document.createElement("button");
+    call.className="danger";
+    call.textContent="Call";
+    call.onclick=()=>{
+      if(confirm("Call "+contact.name+"?")){
+        location.href="tel:"+normalisePhone(contact.phone);
+      }
+    };
+
+    const remove=document.createElement("button");
+    remove.className="secondary";
+    remove.textContent="Remove";
+    remove.onclick=()=>{
+      const updated=getContacts();
+      updated.splice(index,1);
+      localStorage.setItem("supertracerContacts",JSON.stringify(updated));
+      renderContacts();
+    };
+
+    actions.append(sms,whatsapp,call,remove);
+    row.append(name,phone,actions);
+    box.appendChild(row);
+  });
+}
+
+$("saveContact").onclick=()=>{
+  const name=$("contactName").value.trim();
+  const phone=$("contactPhone").value.trim();
+
+  if(!name||!phone){
+    alert("Enter the contact's name and phone number.");
+    return;
+  }
+
+  if(!/^\+?[0-9\s()-]{7,20}$/.test(phone)){
+    alert("Please enter a valid phone number.");
+    return;
+  }
+
+  const contacts=getContacts();
+  contacts.push({name,phone});
+  localStorage.setItem("supertracerContacts",JSON.stringify(contacts));
+
+  $("contactName").value="";
+  $("contactPhone").value="";
+  renderContacts();
+  alert("Trusted contact saved on this device.");
+};
+
+function getCurrentPosition(){
+  return new Promise((resolve,reject)=>{
+    if(!navigator.geolocation){
+      reject(new Error("Location is not supported."));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      p=>resolve({
+        latitude:p.coords.latitude,
+        longitude:p.coords.longitude
+      }),
+      reject,
+      {enableHighAccuracy:true,timeout:12000}
+    );
+  });
+}
+
+// MAP
+function initializeMap(){
+  if(map)return;
+  map=L.map("map").setView([9.082,8.675],6);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    attribution:"&copy; OpenStreetMap contributors"
   }).addTo(map);
 }
 
-function showLocation(id, name, latitude, longitude) {
+function makeMapLink(lat,lng){
+  return "https://www.openstreetmap.org/?mlat="+lat+
+    "&mlon="+lng+"#map=16/"+lat+"/"+lng;
+}
+
+function showLocation(id,name,lat,lng){
   initializeMap();
+  lat=Number(lat);lng=Number(lng);
+  if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
 
-  const lat = Number(latitude);
-  const lng = Number(longitude);
-
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-  if (markers[id]) {
-    markers[id].setLatLng([lat, lng]);
-  } else {
-    markers[id] = L.marker([lat, lng]).addTo(map);
-  }
+  if(markers[id])markers[id].setLatLng([lat,lng]);
+  else markers[id]=L.marker([lat,lng]).addTo(map);
 
   markers[id].bindPopup(name);
-  map.setView([lat, lng], 15);
-
-  status(
-    "locationDetails",
-    name + ": " + lat.toFixed(6) + ", " + lng.toFixed(6)
-  );
+  map.setView([lat,lng],15);
+  status("locationDetails",name+": "+lat.toFixed(6)+", "+lng.toFixed(6));
 }
 
-function clearPrivateMarker() {
-  if (privateMarker && map) {
-    map.removeLayer(privateMarker);
-    privateMarker = null;
-  }
-}
-
-// PRIVATE LOCATION SHARING
-
-$("createPrivate").onclick = async () => {
-  try {
-    const response = await fetch("/api/sessions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" }
+// PRIVATE SHARING
+$("createPrivate").onclick=async()=>{
+  try{
+    const response=await fetch("/api/sessions",{
+      method:"POST",headers:{"Content-Type":"application/json"}
     });
+    const data=await response.json();
 
-    const data = await response.json();
+    if(!response.ok||!data.shareCode||!data.ownerToken)
+      throw Error(data.error||"Could not create link.");
 
-    if (!response.ok || !data.shareCode || !data.ownerToken) {
-      throw new Error(data.error || "Could not create sharing link.");
-    }
+    privateSession=data;
+    const invite=new URL(location.href);
+    invite.search="";
+    invite.hash="";
+    invite.searchParams.set("share",data.shareCode);
 
-    privateSession = data;
+    $("privateLink").value=invite.toString();
+    $("startPrivate").disabled=false;
 
-    const invite = new URL(window.location.href);
-    invite.search = "";
-    invite.hash = "";
-    invite.searchParams.set("share", data.shareCode);
+    const link=document.createElement("a");
+    link.href=invite.toString();
+    link.textContent=invite.toString();
+    link.target="_blank";
+    link.rel="noopener noreferrer";
 
-    $("privateLink").value = invite.toString();
-    $("startPrivate").disabled = false;
-
-    const link = document.createElement("a");
-    link.href = invite.toString();
-    link.textContent = invite.toString();
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-
-    const box = $("privateStatus");
-    box.textContent = "Private sharing link created: ";
+    const box=$("privateStatus");
+    box.textContent="Private sharing link created: ";
     box.appendChild(link);
-  } catch (error) {
-    status("privateStatus", error.message);
-  }
+  }catch(e){status("privateStatus",e.message)}
 };
 
-$("startPrivate").onclick = () => {
-  if (!privateSession) return;
-
-  if (!navigator.geolocation) {
-    status("privateStatus", "Location services are not supported by this browser.");
+$("startPrivate").onclick=()=>{
+  if(!privateSession)return;
+  if(!navigator.geolocation){
+    status("privateStatus","Location is not supported.");
     return;
   }
 
-  socket.emit("owner-start", {
-    shareCode: privateSession.shareCode,
-    ownerToken: privateSession.ownerToken
+  socket.emit("owner-start",{
+    shareCode:privateSession.shareCode,
+    ownerToken:privateSession.ownerToken
   });
 
-  privateWatch = navigator.geolocation.watchPosition(
-    position => {
-      socket.emit("location-update", {
-        shareCode: privateSession.shareCode,
-        ownerToken: privateSession.ownerToken,
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude
-      });
+  privateWatch=navigator.geolocation.watchPosition(p=>{
+    socket.emit("location-update",{
+      shareCode:privateSession.shareCode,
+      ownerToken:privateSession.ownerToken,
+      latitude:p.coords.latitude,
+      longitude:p.coords.longitude
+    });
+    status("privateStatus","Your private location is being shared.");
+  },e=>status("privateStatus","Location error: "+e.message),
+  {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
 
-      status("privateStatus", "Your private location is being shared.");
-    },
-    error => status("privateStatus", "Location error: " + error.message),
-    { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
-  );
-
-  $("startPrivate").disabled = true;
-  $("stopPrivate").disabled = false;
+  $("startPrivate").disabled=true;
+  $("stopPrivate").disabled=false;
 };
 
-$("stopPrivate").onclick = () => {
-  if (!privateSession) return;
-
-  if (privateWatch !== null) {
+$("stopPrivate").onclick=()=>{
+  if(!privateSession)return;
+  if(privateWatch!==null){
     navigator.geolocation.clearWatch(privateWatch);
-    privateWatch = null;
+    privateWatch=null;
   }
-
-  socket.emit("stop-sharing", {
-    shareCode: privateSession.shareCode,
-    ownerToken: privateSession.ownerToken
+  socket.emit("stop-sharing",{
+    shareCode:privateSession.shareCode,
+    ownerToken:privateSession.ownerToken
   });
-
-  $("startPrivate").disabled = false;
-  $("stopPrivate").disabled = true;
-  status("privateStatus", "Private location sharing stopped.");
+  $("startPrivate").disabled=false;
+  $("stopPrivate").disabled=true;
+  status("privateStatus","Private sharing stopped.");
 };
 
-$("viewPrivate").onclick = () => {
-  let code = $("privateLink").value.trim();
-
-  try {
-    if (code.includes("://")) {
-      const url = new URL(code);
-      if (url.origin !== window.location.origin) {
-        throw new Error("Please use a SuperTracer sharing link.");
-      }
-      code = url.searchParams.get("share") || "";
+$("viewPrivate").onclick=()=>{
+  try{
+    let code=$("privateLink").value.trim();
+    if(code.includes("://")){
+      const url=new URL(code);
+      if(url.origin!==location.origin)throw Error("Please use a SuperTracer link.");
+      code=url.searchParams.get("share")||"";
     }
-
-    if (!/^[a-f0-9]{20,}$/i.test(code)) {
-      throw new Error("Please enter a valid SuperTracer sharing link.");
-    }
-
-    socket.emit("viewer-join", code);
-    status("privateStatus", "Waiting for the shared location...");
-  } catch (error) {
-    status("privateStatus", error.message);
-  }
+    if(!/^[a-f0-9]{20,}$/i.test(code))
+      throw Error("Please enter a valid SuperTracer sharing link.");
+    socket.emit("viewer-join",code);
+    status("privateStatus","Waiting for shared location...");
+  }catch(e){status("privateStatus",e.message)}
 };
 
-socket.on("location-update", data => {
-  if (!data) return;
-
-  const latitude = data.latitude;
-  const longitude = data.longitude;
-
-  if (latitude === undefined || longitude === undefined) return;
+socket.on("location-update",data=>{
+  if(!data||data.latitude===undefined||data.longitude===undefined)return;
+  const lat=Number(data.latitude),lng=Number(data.longitude);
+  if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
 
   initializeMap();
-
-  const lat = Number(latitude);
-  const lng = Number(longitude);
-
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-  if (!privateMarker) {
-    privateMarker = L.marker([lat, lng]).addTo(map);
-  } else {
-    privateMarker.setLatLng([lat, lng]);
-  }
+  if(!privateMarker)privateMarker=L.marker([lat,lng]).addTo(map);
+  else privateMarker.setLatLng([lat,lng]);
 
   privateMarker.bindPopup("Shared location");
-  map.setView([lat, lng], 15);
-
-  status(
-    "locationDetails",
-    "Shared location: " + lat.toFixed(6) + ", " + lng.toFixed(6) +
-    " — " + makeMapLink(lat, lng)
-  );
+  map.setView([lat,lng],15);
+  status("locationDetails","Shared location: "+lat.toFixed(6)+", "+lng.toFixed(6));
 });
 
-socket.on("sharing-stopped", () => {
-  status("privateStatus", "The person has stopped sharing their location.");
-  clearPrivateMarker();
+socket.on("sharing-stopped",()=>{
+  status("privateStatus","The person stopped sharing their location.");
+  if(privateMarker){
+    map.removeLayer(privateMarker);
+    privateMarker=null;
+  }
 });
 
 // GROUP TRACKING
-
-function updateGroupButtons(joined, sharing) {
-  $("startGroup").disabled = !joined || sharing;
-  $("stopGroup").disabled = !joined || !sharing;
-  $("leaveGroup").disabled = !joined;
-  $("sendSOS").disabled = !joined;
+function updateGroupButtons(joined,sharing){
+  $("startGroup").disabled=!joined||sharing;
+  $("stopGroup").disabled=!joined||!sharing;
+  $("leaveGroup").disabled=!joined;
+  $("sendSOS").disabled=!joined;
 }
 
-$("createGroup").onclick = async () => {
-  try {
-    const response = await fetch("/api/groups", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" }
+$("createGroup").onclick=async()=>{
+  try{
+    const response=await fetch("/api/groups",{
+      method:"POST",headers:{"Content-Type":"application/json"}
     });
+    const data=await response.json();
 
-    const data = await response.json();
+    if(!response.ok||!data.groupCode||!data.memberId||!data.memberToken)
+      throw Error(data.error||"Could not create group.");
 
-    if (!response.ok || !data.groupCode || !data.memberId || !data.memberToken) {
-      throw new Error(data.error || "Could not create group.");
-    }
-
-    groupData = {
-      groupCode: data.groupCode,
-      memberId: data.memberId,
-      memberToken: data.memberToken,
-      sharing: false
+    groupData={
+      groupCode:data.groupCode,
+      memberId:data.memberId,
+      memberToken:data.memberToken,
+      sharing:false
     };
 
-    const invite = new URL(window.location.href);
-    invite.search = "";
-    invite.hash = "";
-    invite.searchParams.set("group", data.groupCode);
+    const invite=new URL(location.href);
+    invite.search="";
+    invite.hash="";
+    invite.searchParams.set("group",data.groupCode);
 
-    const box = $("groupCreated");
-    box.textContent = "Group created. Invitation link: ";
+    const box=$("groupCreated");
+    box.textContent="Group invitation link: ";
 
-    const link = document.createElement("a");
-    link.href = invite.toString();
-    link.textContent = invite.toString();
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
+    const link=document.createElement("a");
+    link.href=invite.toString();
+    link.textContent=invite.toString();
+    link.target="_blank";
+    link.rel="noopener noreferrer";
     box.appendChild(link);
 
-    $("groupCode").value = data.groupCode;
-    status("groupStatus", "Your group is ready. You can now share your location.");
-    updateGroupButtons(true, false);
+    $("groupCode").value=data.groupCode;
+    status("groupStatus","Your group is ready.");
+    updateGroupButtons(true,false);
 
-    socket.emit("group-join", {
-      groupCode: groupData.groupCode,
-      memberId: groupData.memberId,
-      memberToken: groupData.memberToken
+    socket.emit("group-join",{
+      groupCode:groupData.groupCode,
+      memberId:groupData.memberId,
+      memberToken:groupData.memberToken
     });
-  } catch (error) {
-    status("groupCreated", error.message);
-  }
+  }catch(e){status("groupCreated",e.message)}
 };
 
-$("joinGroup").onclick = async () => {
-  try {
-    const code = $("groupCode").value.trim();
-    const name = $("memberName").value.trim();
+$("joinGroup").onclick=async()=>{
+  try{
+    const code=$("groupCode").value.trim();
+    const name=$("memberName").value.trim();
+    if(!code||!name)throw Error("Enter your group code and name.");
 
-    if (!code) throw new Error("Please enter a group invitation code.");
-    if (!name) throw new Error("Please enter your name.");
+    const response=await fetch("/api/groups/"+encodeURIComponent(code)+"/join",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name})
+    });
+    const data=await response.json();
 
-    const response = await fetch(
-      "/api/groups/" + encodeURIComponent(code) + "/join",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name })
-      }
-    );
+    if(!response.ok||!data.memberId||!data.memberToken)
+      throw Error(data.error||"Could not join group.");
 
-    const data = await response.json();
-
-    if (!response.ok || !data.memberId || !data.memberToken) {
-      throw new Error(data.error || "Could not join group.");
-    }
-
-    groupData = {
-      groupCode: code,
-      memberId: data.memberId,
-      memberToken: data.memberToken,
-      sharing: false
+    groupData={
+      groupCode:code,
+      memberId:data.memberId,
+      memberToken:data.memberToken,
+      sharing:false
     };
 
-    socket.emit("group-join", {
-      groupCode: groupData.groupCode,
-      memberId: groupData.memberId,
-      memberToken: groupData.memberToken
+    socket.emit("group-join",{
+      groupCode:code,
+      memberId:data.memberId,
+      memberToken:data.memberToken
     });
 
-    status("groupStatus", "You have joined the tracking group.");
-    updateGroupButtons(true, false);
-  } catch (error) {
-    status("groupStatus", error.message);
-  }
+    status("groupStatus","You have joined the tracking group.");
+    updateGroupButtons(true,false);
+  }catch(e){status("groupStatus",e.message)}
 };
 
-$("startGroup").onclick = () => {
-  if (!groupData || !navigator.geolocation) {
-    status("groupStatus", "Please join a group and enable location services.");
+$("startGroup").onclick=()=>{
+  if(!groupData||!navigator.geolocation)return;
+
+  socket.emit("group-member-start",{
+    groupCode:groupData.groupCode,
+    memberId:groupData.memberId,
+    memberToken:groupData.memberToken
+  });
+
+  groupWatch=navigator.geolocation.watchPosition(p=>{
+    if(!groupData)return;
+    socket.emit("group-location-update",{
+      groupCode:groupData.groupCode,
+      memberId:groupData.memberId,
+      memberToken:groupData.memberToken,
+      latitude:p.coords.latitude,
+      longitude:p.coords.longitude
+    });
+    status("groupStatus","Your location is being shared with your group.");
+  },e=>status("groupStatus","Location error: "+e.message),
+  {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+
+  groupData.sharing=true;
+  updateGroupButtons(true,true);
+};
+
+$("stopGroup").onclick=()=>{
+  if(!groupData)return;
+  if(groupWatch!==null){
+    navigator.geolocation.clearWatch(groupWatch);
+    groupWatch=null;
+  }
+
+  socket.emit("group-member-stop",{
+    groupCode:groupData.groupCode,
+    memberId:groupData.memberId,
+    memberToken:groupData.memberToken
+  });
+
+  groupData.sharing=false;
+  updateGroupButtons(true,false);
+  status("groupStatus","Your location sharing has stopped.");
+};
+
+$("leaveGroup").onclick=()=>{
+  if(!groupData)return;
+  if(groupWatch!==null){
+    navigator.geolocation.clearWatch(groupWatch);
+    groupWatch=null;
+  }
+
+  socket.emit("group-member-leave",{
+    groupCode:groupData.groupCode,
+    memberId:groupData.memberId,
+    memberToken:groupData.memberToken
+  });
+
+  groupData=null;
+  status("groupStatus","You have left the tracking group.");
+  $("members").textContent="You are not in a tracking group.";
+  updateGroupButtons(false,false);
+};
+
+socket.on("group-members",members=>{
+  const box=$("members");
+  box.replaceChildren();
+
+  if(!Array.isArray(members)||!members.length){
+    box.textContent="No group members.";
     return;
   }
 
-  socket.emit("group-member-start", {
-    groupCode: groupData.groupCode,
-    memberId: groupData.memberId,
-    memberToken: groupData.memberToken
-  });
+  members.forEach(member=>{
+    const row=document.createElement("div");
+    row.className="member";
 
-  groupWatch = navigator.geolocation.watchPosition(
-    position => {
-      if (!groupData) return;
+    const name=document.createElement("strong");
+    name.textContent=member.name||"Group member";
 
-      socket.emit("group-location-update", {
-        groupCode: groupData.groupCode,
-        memberId: groupData.memberId,
-        memberToken: groupData.memberToken,
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude
-      });
+    const state=document.createElement("div");
+    state.className="small";
+    state.textContent=member.active?"Sharing location":"Not sharing location";
 
-      status("groupStatus", "Your location is being shared with your group.");
-    },
-    error => status("groupStatus", "Location error: " + error.message),
-    { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
-  );
+    row.append(name,state);
+    box.appendChild(row);
 
-  groupData.sharing = true;
-  updateGroupButtons(true, true);
-};
-
-$("stopGroup").onclick = () => {
-  if (!groupData) return;
-
-  if (groupWatch !== null) {
-    navigator.geolocation.clearWatch(groupWatch);
-    groupWatch = null;
-  }
-
-  socket.emit("group-member-stop", {
-    groupCode: groupData.groupCode,
-    memberId: groupData.memberId,
-    memberToken: groupData.memberToken
-  });
-
-  groupData.sharing = false;
-  updateGroupButtons(true, false);
-  status("groupStatus", "Your group location sharing has stopped.");
-};
-
-$("leaveGroup").onclick = () => {
-  if (!groupData) return;
-
-  if (groupWatch !== null) {
-    navigator.geolocation.clearWatch(groupWatch);
-    groupWatch = null;
-  }
-
-  socket.emit("group-member-leave", {
-    groupCode: groupData.groupCode,
-    memberId: groupData.memberId,
-    memberToken: groupData.memberToken
-  });
-
-  groupData = null;
-  $("members").textContent = "You are not in a tracking group.";
-  status("groupStatus", "You have left the tracking group.");
-  updateGroupButtons(false, false);
-};
-
-// GROUP MEMBER LOCATIONS
-
-socket.on("group-members", members => {
-  const container = $("members");
-  container.replaceChildren();
-
-  if (!Array.isArray(members) || members.length === 0) {
-    container.textContent = "No group members to display.";
-    return;
-  }
-
-  members.forEach(member => {
-    const item = document.createElement("div");
-    item.className = "member";
-
-    const name = document.createElement("strong");
-    name.textContent = member.name || "Group member";
-
-    const state = document.createElement("div");
-    state.className = "small";
-    state.textContent = member.active ? "Sharing location" : "Not sharing location";
-
-    item.appendChild(name);
-    item.appendChild(state);
-    container.appendChild(item);
-
-    if (member.active && member.location) {
-      showLocation(
-        member.id,
-        member.name || "Group member",
-        member.location.latitude,
-        member.location.longitude
-      );
-    } else if (markers[member.id]) {
+    if(member.active&&member.location){
+      showLocation(member.id,member.name||"Group member",
+        member.location.latitude,member.location.longitude);
+    }else if(markers[member.id]){
       map.removeLayer(markers[member.id]);
       delete markers[member.id];
     }
   });
 });
 
-// SOS EMERGENCY ALERT
+// GROUP SOS
+$("sendSOS").onclick=()=>{
+  if(!groupData)return;
+  if(!confirm("Send an emergency SOS alert to connected members of your group?"))return;
 
-$("sendSOS").onclick = () => {
-  if (!groupData) return;
-
-  const confirmed = confirm(
-    "Send an emergency SOS alert to connected members of your tracking group?"
-  );
-
-  if (!confirmed) return;
-
-  socket.emit("group-sos", {
-    groupCode: groupData.groupCode,
-    memberId: groupData.memberId,
-    memberToken: groupData.memberToken
+  socket.emit("group-sos",{
+    groupCode:groupData.groupCode,
+    memberId:groupData.memberId,
+    memberToken:groupData.memberToken
   });
-
-  status("groupStatus", "Your SOS alert has been sent to the group server.");
+  status("groupStatus","SOS alert sent to the group server.");
 };
 
-socket.on("group-sos-received", alertData => {
-  const container = $("sosMessages");
-  const box = document.createElement("div");
-  box.className = "sos-alert";
+socket.on("group-sos-received",data=>{
+  const box=document.createElement("div");
+  box.className="alert";
 
-  const heading = document.createElement("strong");
-  heading.textContent = "EMERGENCY SOS ALERT";
+  const heading=document.createElement("strong");
+  heading.textContent="EMERGENCY SOS ALERT";
 
-  const sender = document.createElement("p");
-  sender.textContent = "From: " + (alertData.name || "Group member");
+  const sender=document.createElement("p");
+  sender.textContent="From: "+(data.name||"Group member");
 
-  const message = document.createElement("p");
-  message.textContent = alertData.message || "A group member needs help.";
+  const message=document.createElement("p");
+  message.textContent=data.message||"A member needs help.";
 
-  const time = document.createElement("p");
-  time.className = "small";
-  time.textContent = alertData.timestamp
-    ? "Received: " + new Date(alertData.timestamp).toLocaleString()
-    : "Emergency alert received.";
+  const time=document.createElement("p");
+  time.className="small";
+  time.textContent=data.timestamp?
+    "Received: "+new Date(data.timestamp).toLocaleString():"Alert received.";
 
-  box.appendChild(heading);
-  box.appendChild(sender);
-  box.appendChild(message);
-  box.appendChild(time);
+  box.append(heading,sender,message,time);
 
-  if (alertData.location) {
-    const latitude = Number(alertData.location.latitude);
-    const longitude = Number(alertData.location.longitude);
+  if(data.location){
+    const lat=Number(data.location.latitude);
+    const lng=Number(data.location.longitude);
 
-    if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
-      const link = document.createElement("a");
-      link.href = makeMapLink(latitude, longitude);
-      link.textContent = "View emergency location on map";
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
+    if(Number.isFinite(lat)&&Number.isFinite(lng)){
+      const link=document.createElement("a");
+      link.href=makeMapLink(lat,lng);
+      link.textContent="View emergency location";
+      link.target="_blank";
+      link.rel="noopener noreferrer";
       box.appendChild(link);
 
-      showLocation(
-        "sos-" + alertData.id,
-        "SOS: " + (alertData.name || "Group member"),
-        latitude,
-        longitude
-      );
+      showLocation("sos-"+data.id,"SOS: "+(data.name||"Group member"),lat,lng);
     }
-  } else {
-    const noLocation = document.createElement("p");
-    noLocation.textContent = "No location was available with this alert.";
+  }else{
+    const noLocation=document.createElement("p");
+    noLocation.textContent="No location was available with this alert.";
     box.appendChild(noLocation);
   }
 
-  container.prepend(box);
+  $("sosMessages").prepend(box);
 });
 
-socket.on("group-sos-error", message => {
-  status("groupStatus", "SOS error: " + message);
+socket.on("group-sos-error",message=>{
+  status("groupStatus","SOS error: "+message);
 });
 
-// AUTOMATICALLY READ INVITATION CODES FROM LINKS
+// INVITATION LINKS
+const params=new URLSearchParams(location.search);
+if(params.get("group"))$("groupCode").value=params.get("group");
+if(params.get("share"))$("privateLink").value=location.href;
 
-const params = new URLSearchParams(window.location.search);
-
-if (params.get("group")) {
-  $("groupCode").value = params.get("group");
-}
-
-if (params.get("share")) {
-  $("privateLink").value = window.location.href;
-}
-
+renderContacts();
 initializeMap();
-updateGroupButtons(false, false);
+updateGroupButtons(false,false);
 </script>
 </body>
 </html>
