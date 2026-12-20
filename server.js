@@ -1,7 +1,4 @@
 
-
-
-
 const express = require("express");
 const http = require("http");
 const crypto = require("crypto");
@@ -15,6 +12,10 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const sessions = new Map();
 const groups = new Map();
+
+// Prevent repeated SOS alerts from the same member too frequently.
+const sosCooldowns = new Map();
+const SOS_COOLDOWN = 60 * 1000;
 
 const makeToken = () => crypto.randomBytes(32).toString("hex");
 
@@ -248,6 +249,57 @@ io.on("connection", (socket) => {
     );
   });
 
+  // SOS EMERGENCY ALERT
+  socket.on("group-sos", (data) => {
+    if (!data || typeof data !== "object") return;
+
+    const group = groups.get(data.groupCode);
+    const member = group?.members.get(data.memberId);
+
+    // Only a verified group member can send an SOS.
+    if (!group || !member || member.token !== data.memberToken) {
+      socket.emit("group-sos-error", "SOS could not be verified.");
+      return;
+    }
+
+    const cooldownKey = data.groupCode + ":" + data.memberId;
+    const now = Date.now();
+    const lastSOS = sosCooldowns.get(cooldownKey) || 0;
+
+    if (now - lastSOS < SOS_COOLDOWN) {
+      const secondsLeft = Math.ceil(
+        (SOS_COOLDOWN - (now - lastSOS)) / 1000
+      );
+
+      socket.emit(
+        "group-sos-error",
+        "Please wait " + secondsLeft +
+        " seconds before sending another SOS."
+      );
+      return;
+    }
+
+    sosCooldowns.set(cooldownKey, now);
+
+    const alert = {
+      id: crypto.randomUUID(),
+      name: member.name,
+      message: "EMERGENCY: This group member needs help.",
+      timestamp: new Date(now).toISOString(),
+      location: member.active && member.location
+        ? member.location
+        : null
+    };
+
+    // Alert all connected members of this group.
+    io.to("group:" + data.groupCode).emit(
+      "group-sos-received",
+      alert
+    );
+
+    console.log("SOS ALERT received from:", member.name);
+  });
+
   // Stop sharing without leaving the group
   socket.on("group-member-stop", (data) => {
     if (!data || typeof data !== "object") return;
@@ -276,6 +328,7 @@ io.on("connection", (socket) => {
     if (!member || member.token !== data.memberToken) return;
 
     group.members.delete(data.memberId);
+    sosCooldowns.delete(data.groupCode + ":" + data.memberId);
 
     io.to("group:" + data.groupCode).emit(
       "group-members",
