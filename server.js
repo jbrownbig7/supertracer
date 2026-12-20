@@ -1,6 +1,7 @@
 
 
 
+
 const express = require("express");
 const http = require("http");
 const crypto = require("crypto");
@@ -13,6 +14,9 @@ const io = new Server(server);
 
 const PORT = process.env.PORT || 3000;
 const sessions = new Map();
+const groups = new Map();
+
+const makeToken = () => crypto.randomBytes(32).toString("hex");
 
 app.use(express.json({ limit: "10kb" }));
 app.use(express.static(__dirname));
@@ -22,15 +26,13 @@ app.get("/", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-  res.json({
-    status: "SuperTracer is running!"
-  });
+  res.json({ status: "SuperTracer is running!" });
 });
 
-// Create a private sharing session
+// Original private sharing session
 app.post("/api/sessions", (req, res) => {
   const shareCode = crypto.randomBytes(24).toString("hex");
-  const ownerToken = crypto.randomBytes(32).toString("hex");
+  const ownerToken = makeToken();
 
   sessions.set(shareCode, {
     ownerToken,
@@ -38,15 +40,77 @@ app.post("/api/sessions", (req, res) => {
     latestLocation: null
   });
 
+  res.json({ shareCode, ownerToken });
+});
+
+// Create a private group
+app.post("/api/groups", (req, res) => {
+  const groupCode = crypto.randomBytes(24).toString("hex");
+  const memberToken = makeToken();
+  const memberId = crypto.randomUUID();
+
+  const group = {
+    members: new Map()
+  };
+
+  group.members.set(memberId, {
+    name: "Group creator",
+    token: memberToken,
+    active: false,
+    location: null
+  });
+
+  groups.set(groupCode, group);
+
   res.json({
-    shareCode,
-    ownerToken
+    groupCode,
+    memberId,
+    memberToken
   });
 });
 
+// Join a group voluntarily
+app.post("/api/groups/:code/join", (req, res) => {
+  const group = groups.get(req.params.code);
+  const name = String(req.body.name || "").trim().slice(0, 30);
+
+  if (!group) {
+    return res.status(404).json({ error: "Group not found." });
+  }
+
+  if (!name) {
+    return res.status(400).json({ error: "Enter your name." });
+  }
+
+  if (group.members.size >= 30) {
+    return res.status(403).json({ error: "Group is full." });
+  }
+
+  const memberId = crypto.randomUUID();
+  const memberToken = makeToken();
+
+  group.members.set(memberId, {
+    name,
+    token: memberToken,
+    active: false,
+    location: null
+  });
+
+  res.json({ memberId, memberToken });
+});
+
+function groupRoster(group) {
+  return Array.from(group.members.entries()).map(([id, member]) => ({
+    id,
+    name: member.name,
+    active: member.active,
+    location: member.active ? member.location : null
+  }));
+}
+
 io.on("connection", (socket) => {
 
-  // Viewer opens a private sharing link
+  // Original private sharing
   socket.on("viewer-join", (shareCode) => {
     if (typeof shareCode !== "string") return;
 
@@ -59,27 +123,22 @@ io.on("connection", (socket) => {
 
     socket.join(shareCode);
 
-    // Send the latest location immediately to a new viewer
     if (session.latestLocation) {
       socket.emit("location-update", session.latestLocation);
     }
   });
 
-  // Owner starts sharing
   socket.on("owner-start", (data) => {
     if (!data || typeof data !== "object") return;
 
     const session = sessions.get(data.shareCode);
 
-    if (!session || session.ownerToken !== data.ownerToken) {
-      return;
-    }
+    if (!session || session.ownerToken !== data.ownerToken) return;
 
     session.active = true;
     session.latestLocation = null;
   });
 
-  // Owner sends a new location
   socket.on("location-update", (data) => {
     if (!data || typeof data !== "object") return;
 
@@ -95,32 +154,25 @@ io.on("connection", (socket) => {
       data.latitude > 90 ||
       data.longitude < -180 ||
       data.longitude > 180
-    ) {
-      return;
-    }
+    ) return;
 
-    // Remember the latest location
     session.latestLocation = {
       latitude: data.latitude,
       longitude: data.longitude
     };
 
-    // Send it to everyone viewing this session
     socket.to(data.shareCode).emit(
       "location-update",
       session.latestLocation
     );
   });
 
-  // Owner stops sharing
   socket.on("stop-sharing", (data) => {
     if (!data || typeof data !== "object") return;
 
     const session = sessions.get(data.shareCode);
 
-    if (!session || session.ownerToken !== data.ownerToken) {
-      return;
-    }
+    if (!session || session.ownerToken !== data.ownerToken) return;
 
     session.active = false;
     session.latestLocation = null;
@@ -128,6 +180,110 @@ io.on("connection", (socket) => {
     io.to(data.shareCode).emit("sharing-stopped");
   });
 
+  // Join and view a group
+  socket.on("group-join", (data) => {
+    if (!data || typeof data !== "object") return;
+
+    const group = groups.get(data.groupCode);
+    const member = group?.members.get(data.memberId);
+
+    if (!member || member.token !== data.memberToken) {
+      socket.emit("group-error", "Invalid group membership.");
+      return;
+    }
+
+    socket.join("group:" + data.groupCode);
+
+    socket.emit("group-members", groupRoster(group));
+    io.to("group:" + data.groupCode).emit(
+      "group-members",
+      groupRoster(group)
+    );
+  });
+
+  // Participant voluntarily starts sharing
+  socket.on("group-member-start", (data) => {
+    if (!data || typeof data !== "object") return;
+
+    const group = groups.get(data.groupCode);
+    const member = group?.members.get(data.memberId);
+
+    if (!member || member.token !== data.memberToken) return;
+
+    member.active = true;
+
+    io.to("group:" + data.groupCode).emit(
+      "group-members",
+      groupRoster(group)
+    );
+  });
+
+  // Participant sends their own location
+  socket.on("group-location-update", (data) => {
+    if (!data || typeof data !== "object") return;
+
+    const group = groups.get(data.groupCode);
+    const member = group?.members.get(data.memberId);
+
+    if (
+      !member ||
+      member.token !== data.memberToken ||
+      !member.active ||
+      !Number.isFinite(data.latitude) ||
+      !Number.isFinite(data.longitude) ||
+      data.latitude < -90 ||
+      data.latitude > 90 ||
+      data.longitude < -180 ||
+      data.longitude > 180
+    ) return;
+
+    member.location = {
+      latitude: data.latitude,
+      longitude: data.longitude
+    };
+
+    io.to("group:" + data.groupCode).emit(
+      "group-members",
+      groupRoster(group)
+    );
+  });
+
+  // Stop sharing without leaving the group
+  socket.on("group-member-stop", (data) => {
+    if (!data || typeof data !== "object") return;
+
+    const group = groups.get(data.groupCode);
+    const member = group?.members.get(data.memberId);
+
+    if (!member || member.token !== data.memberToken) return;
+
+    member.active = false;
+    member.location = null;
+
+    io.to("group:" + data.groupCode).emit(
+      "group-members",
+      groupRoster(group)
+    );
+  });
+
+  // Leave group completely
+  socket.on("group-member-leave", (data) => {
+    if (!data || typeof data !== "object") return;
+
+    const group = groups.get(data.groupCode);
+    const member = group?.members.get(data.memberId);
+
+    if (!member || member.token !== data.memberToken) return;
+
+    group.members.delete(data.memberId);
+
+    io.to("group:" + data.groupCode).emit(
+      "group-members",
+      groupRoster(group)
+    );
+
+    socket.leave("group:" + data.groupCode);
+  });
 });
 
 server.listen(PORT, () => {
